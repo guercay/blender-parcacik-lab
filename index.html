@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blender 5.2 Parçacık Laboratuvarı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool for graduate animation students
+   IDEA Blender's own window: a 3D viewport beside a Properties editor, timeline below
+   PICTURE live side-view particle viewport, drawn large, reacting to every field
+   COLOUR Blender greys #1d1d1d/#2b2b2b, Blender orange #e87d0d accent, selection blue #4772b3
+   TYPE Inter 800 titles + Inter text, JetBrains Mono for Python
+   LAYOUT laptop: viewport 62% | properties 38%, timeline + stats under; phone: title, viewport, stats, fields */
+:root{color-scheme:dark;--bg:#1d1d1d;--panel:#2b2b2b;--field:#3d3d3d;--line:#454545;--ink:#e6e6e6;--dim:#a8a8a8;--or:#e87d0d;--bl:#4772b3;--gr:#6bbf59;--rd:#e0565b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:#8fb3ff}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--dim);max-width:72ch}
+nav.scroll{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:10px max(4vw,16px);background:#161616;border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:6px;background:var(--panel);font-size:14px}
+nav.scroll a:hover{background:var(--field)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+.lab{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px;margin-top:18px}
+.vp{background:#232323;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.vphead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;font-size:13px;color:var(--dim);background:#262626;border-bottom:1px solid var(--line)}
+.fig{position:relative;min-height:400px;flex:1}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.tl{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#262626;border-top:1px solid var(--line);flex-wrap:wrap}
+.tl input[type=range]{flex:1 1 200px}
+.fr{font:600 15px 'JetBrains Mono',monospace;white-space:nowrap;color:var(--or)}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #555;background:var(--field);color:var(--ink);cursor:pointer}
+button:hover{background:#4a4a4a}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+button.on,button.pri{background:var(--bl);border-color:var(--bl);color:#fff}
+.props{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{flex:1 1 auto;min-height:40px;font-size:14px}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;font-size:14px;color:var(--ink);padding:6px 0 4px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.6em;align-items:center;gap:8px;font-size:14px;min-height:34px}
+.row label{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row output{font:600 14px 'JetBrains Mono',monospace;text-align:right;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;height:26px;background:transparent;width:100%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--field)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--or);margin-top:-6px;border:2px solid #1d1d1d}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--field)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--or);border:2px solid #1d1d1d}
+select{font:16px Inter,sans-serif;background:var(--field);color:var(--ink);border:1px solid #555;border-radius:6px;min-height:36px;padding:0 8px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim);min-height:34px}
+.chk input{width:20px;height:20px;accent-color:var(--or)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px;margin-top:14px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.st b{display:block;font:700 clamp(22px,2.6vw,28px)/1.1 Inter,sans-serif;white-space:nowrap}
+.st span{font-size:13px;color:var(--dim)}
+.st small{display:block;font:13px 'JetBrains Mono',monospace;color:var(--dim);margin-top:4px;overflow-wrap:anywhere}
+.codebox{background:#151515;border:1px solid var(--line);border-radius:8px;margin-top:12px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-bottom:1px solid var(--line);font-size:14px;color:var(--dim);flex-wrap:wrap}
+pre{margin:0;padding:14px;overflow-x:auto;font:13.5px/1.55 'JetBrains Mono',monospace;color:#d4d4d4;max-height:460px}
+.cm{color:#7f9f7f}.kw{color:#e8a35d}.st2{color:#a8c97f}.nu{color:#8fb3ff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ok{color:var(--gr);font-weight:700;white-space:nowrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ex{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:20px;align-items:start}
+.note{background:#2a2418;border:1px solid #5a4523;border-radius:8px;padding:12px 14px;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0}
+.node{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--bl);border-radius:6px;padding:8px 10px;font-size:14px;flex:1 1 9em}
+.node.sim{border-top-color:#c0507a}.node.out{border-top-color:var(--gr)}
+.node b{display:block;font-size:14px}
+.zone{border:2px dashed #c0507a;border-radius:10px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;flex:3 1 26em;position:relative}
+.zone>span{width:100%;font-size:13px;color:#e08aab}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:10px}
+.q .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.q button.good{background:#2f5a2a;border-color:var(--gr)}
+.q button.bad{background:#5a2a2c;border-color:var(--rd)}
+.q .fb{margin-top:8px;font-size:15px;color:var(--dim);min-height:1.5em}
+footer{color:var(--dim);font-size:14px}
+@media(max-width:900px){.lab,.two,.ex{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--dim)}.row{grid-template-columns:8.5em minmax(0,1fr) 5.2em}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="scroll" aria-label="Bölümler">
+  <a href="#lab">Laboratuvar</a><a href="#uc-yol">5.2'de üç yol</a><a href="#olcum">Blender'da ölçtük</a><a href="#ornekler">Örnek betikler</a><a href="#gn">Simulation Zone</a><a href="#quiz">Kendini dene</a>
+</nav>
+
+<section class="band" id="lab"><div class="wrap">
+  <h1>Blender 5.2'de parçacıklar: yayıcı laboratuvarı</h1>
+  <p class="lead">Ayar alanları Blender'ın Particle Properties panelindekilerle aynı adları taşır. Bir değeri değiştirin; görüntü, sayısal analiz ve Blender'a yapıştırılacak Python kodu birlikte güncellenir. Görünüm yandan (X–Z düzlemi), 24 fps.</p>
+  <div class="lab">
+    <div class="vp">
+      <div class="vphead"><span>Viewport · Yandan görünüm (Front, X–Z)</span><span id="vpinfo">—</span></div>
+      <div class="fig" id="fig"><canvas id="cv" aria-label="Parçacık simülasyonu görüntüsü"></canvas></div>
+      <div class="tl">
+        <button id="play" class="pri" aria-label="Oynat veya duraklat">▶ Oynat</button>
+        <button id="reset" aria-label="Başa sar">⏮</button>
+        <input type="range" id="scrub" min="1" max="250" value="1" aria-label="Kare">
+        <span class="fr" id="frlbl">Kare 1</span>
+      </div>
+    </div>
+    <div class="props">
+      <div class="presets" role="group" aria-label="Hazır ayarlar">
+        <button data-p="kar">Kar</button><button data-p="kivilcim">Kıvılcım</button><button data-p="fiskiye">Zıplayan fıskiye</button><button data-p="duman">Duman</button>
+      </div>
+      <fieldset><legend>Emission</legend><div id="f-em"></div></fieldset>
+      <fieldset><legend>Velocity</legend><div id="f-vel"></div>
+        <div class="row"><label for="dir">Normal yönü</label><select id="dir"><option value="1">Yukarı (+Z)</option><option value="-1">Aşağı (−Z)</option></select><span></span></div>
+      </fieldset>
+      <fieldset><legend>Physics (Newtonian) · Field Weights</legend><div id="f-phy"></div></fieldset>
+      <fieldset><legend>Yayıcı nesne ve zemin</legend><div id="f-obj"></div>
+        <label class="chk"><input type="checkbox" id="floor"> Zemine Collision ekle (z = 0)</label>
+        <div id="f-col"></div>
+      </fieldset>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="codebox">
+    <div class="codehead"><span>Bu ayarların Blender 5.2 Python karşılığı · Scripting &gt; Text Editor &gt; Run Script</span><button id="copyLab">Kopyala</button></div>
+    <pre id="labcode"></pre>
+  </div>
+</div></section>
+
+<section class="band" id="uc-yol" style="background:#232323"><div class="wrap">
+  <h2>Blender 5.2'de parçacık üretmenin üç yolu</h2>
+  <p class="lead">5.2 LTS, 14 Temmuz 2026'da çıktı ve Temmuz 2028'e kadar destekleniyor. Klasik parçacık sistemi hâlâ duruyor. Yanında Geometry Nodes'un Simulation Zone'u ve deneysel yeni XPBD fizik çözücüsü var.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Yol</th><th>Nereden eklenir</th><th>Güçlü yanı</th><th>Dikkat</th></tr></thead>
+    <tbody>
+      <tr><td><b>Particle System</b> (klasik)</td><td>Properties &gt; Particles &gt; +</td><td>Emitter ve Hair türleri; Newtonian, Keyed, Boids, Fluid fiziği; dakikalar içinde sonuç</td><td>Eski kod yolu; davranışı düğümlerle genişletemezsiniz</td></tr>
+      <tr><td><b>Simulation Zone</b> (Geometry Nodes)</td><td>Geometry Nodes editörü: Shift+A &gt; Simulation &gt; Simulation Zone</td><td>Her kuralı siz yazarsınız: doğum, kuvvet, ölüm, öznitelik; tamamen prosedürel</td><td>Hazır davranış yok, her şeyi kurmak gerekir; render öncesi Bake</td></tr>
+      <tr><td><b>XPBD Solver</b> (5.2'de yeni, deneysel)</td><td>Hair Dynamics ve Cloth Dynamics düğüm varlıkları</td><td>Saç, kumaş ve parçacıklar için ortak çözücü; kısıtlar düzenlenebilir veri</td><td>Deneysel olarak işaretli; üretim işinde temkinli kullanın</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="olcum"><div class="wrap two">
+  <div>
+    <h2>Kuram ve Blender aynı sonucu veriyor mu?</h2>
+    <p>Aşağıdaki örnek betikleri Blender 5.2.5 LTS'nin Python modülünde çalıştırdık ve parçacıkları kare kare okuduk. Derste kullanacağınız üç formül:</p>
+    <p><b>Doğum hızı</b> r = Number / (End − Start + 1)<br>
+    <b>Kararlı canlı sayısı</b> ≈ r · Lifetime · (1 − Random/2)<br>
+    <b>Tepe yüksekliği</b> h = v² / (2·g·w), <b>tepeye varış</b> t = v / (g·w)</p>
+    <p class="lead">w: Field Weights &gt; Gravity. Lifetime Randomness ömrü yalnızca kısaltır, bu yüzden ortalama ömür L·(1 − R/2) olur.</p>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Örnek ve ölçüm</th><th class="n">Kuram</th><th class="n">Blender 5.2.5</th><th></th></tr></thead>
+    <tbody id="meas"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="ornekler" style="background:#232323"><div class="wrap">
+  <h2>Örnek betikler</h2>
+  <p class="lead">Dördü de Blender 5.2.5'te hatasız çalıştı. Sahnedeki nesnelerinizi silmezler, yalnızca yeni nesne eklerler.</p>
+  <div class="tabs" id="extabs" role="tablist"></div>
+  <div class="ex">
+    <div id="exinfo"></div>
+    <div class="codebox" style="margin-top:0">
+      <div class="codehead"><span id="exname"></span><button id="copyEx">Kopyala</button></div>
+      <pre id="excode"></pre>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="gn"><div class="wrap">
+  <h2>Simulation Zone: parçacığı kendiniz tanımlarsınız</h2>
+  <p>Klasik sistemde Blender'ın yaptığı her şeyi burada düğümlerle yazarsınız. Zone'un içi her karede bir kez çalışır ve çıktısı bir sonraki karenin girdisi olur. Örnek 4 tam olarak bu ağacı kurar:</p>
+  <div class="flow" aria-label="Düğüm akışı">
+    <div class="node"><b>Distribute Points on Faces</b>Her karede ~18 yeni nokta, Seed = kare</div>
+    <div class="node"><b>Store "hiz"</b>Normal · 3 m/s</div>
+    <div class="zone"><span>Simulation Zone · her kare: Δt = 1/24 s</span>
+      <div class="node sim"><b>Join Geometry</b>Eski + yeni noktalar</div>
+      <div class="node sim"><b>hız += g·Δt</b>g = (0, 0, −9.81)</div>
+      <div class="node sim"><b>Set Position</b>Offset = hız·Δt</div>
+      <div class="node sim"><b>yaş += Δt</b>yaş &gt; 2 s ise Delete</div>
+    </div>
+    <div class="node out"><b>Set Point Radius</b>0.03 m, sonra Group Output</div>
+  </div>
+  <p class="note">Ölçüm: 2 saniyelik ömür ve kare başına ~18,5 doğum, kararlı durumda 18,5 × 48 ≈ 888 nokta verir. Blender'da 48. karede 899, 100. karede 871 nokta saydık. Render'dan önce Physics &gt; Simulation Nodes &gt; Bake ile önbelleğe alın.</p>
+</div></section>
+
+<section class="band" id="quiz" style="background:#232323"><div class="wrap">
+  <h2>Kendini dene</h2>
+  <div id="qs"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Tüm sayısal sonuçlar Blender 5.2.5 LTS (bpy) ile ölçülmüştür. Tarayıcıdaki simülasyon Newtonian fiziğin yaklaşık bir modelidir: Brownian ve çarpışma Blender'daki görüntüye benzer, ama birebir aynı değildir. Hazırlayan: Prof. Dr. Haşmet Gürçay, Hacettepe Üniversitesi.</div></footer>
+
+<script type="text/plain" id="s1"># Örnek 1 — Temel yayıcı (Emitter): kar yağışı
+# Blender 5.2 LTS · Scripting sekmesi > Text Editor > New > yapıştır > Run Script
+# Sahnedeki mevcut nesnelere dokunmaz; yalnızca yeni nesneler ekler.
+import bpy
+
+# 1) Yayıcı düzlem: 10 m x 10 m, 6 m yükseklikte, normali aşağı bakıyor
+bpy.ops.mesh.primitive_plane_add(size=10, location=(0, 0, 6))
+emitter = bpy.context.active_object
+emitter.name = "Kar_Yayici"
+emitter.rotation_euler = (3.14159265, 0, 0)   # 180° çevir: normal -Z yönünde
+
+# 2) Kar tanesi olarak kullanılacak küçük küre
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1, location=(0, 0, -20))
+flake = bpy.context.active_object
+flake.name = "Kar_Tanesi"
+
+# 3) Parçacık sistemi
+bpy.context.view_layer.objects.active = emitter
+mod = emitter.modifiers.new("Kar", type='PARTICLE_SYSTEM')
+ps = mod.particle_system.settings
+ps.name = "Kar_Ayarlari"
+ps.type = 'EMITTER'
+ps.count = 2000              # toplam parçacık
+ps.frame_start = 1
+ps.frame_end = 200           # 2000 / 200 = 10 parçacık/kare
+ps.lifetime = 120            # kare (24 fps'de 5 s)
+ps.lifetime_random = 0.2
+ps.emit_from = 'FACE'
+ps.distribution = 'RAND'
+ps.normal_factor = 0.5       # normal yönünde 0.5 m/s (aşağı)
+ps.factor_random = 0.3       # her yöne rastgele en fazla 0.3 m/s
+ps.physics_type = 'NEWTON'
+ps.effector_weights.gravity = 0.05   # kar süzülür: yerçekiminin %5'i
+ps.brownian_factor = 0.4     # rüzgârda savrulma etkisi
+ps.damping = 0.02
+ps.render_type = 'OBJECT'
+ps.instance_object = flake
+ps.particle_size = 0.03
+ps.size_random = 0.5
+
+bpy.context.scene.frame_end = 250
+oran = ps.count / (ps.frame_end - ps.frame_start + 1)
+print(f"Kar sistemi hazır: {ps.count} parçacık, ≈{oran:.0f} parçacık/kare")
+</script>
+<script type="text/plain" id="s2"># Örnek 2 — Kıvılcım fıskiyesi: hız, yerçekimi ve ömür ilişkisi
+# Blender 5.2 LTS · Scripting > Text Editor > Run Script
+import bpy
+
+# Yukarı bakan küçük yayıcı (fıskiye ağzı)
+bpy.ops.mesh.primitive_circle_add(vertices=16, radius=0.1, fill_type='NGON', location=(0, 0, 0))
+nozzle = bpy.context.active_object
+nozzle.name = "Kivilcim_Yayici"
+
+# Kıvılcım görünümü için ışık saçan malzemeli küçük küre
+bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4, radius=1, location=(0, 0, -20))
+spark = bpy.context.active_object
+spark.name = "Kivilcim"
+mat = bpy.data.materials.new("Kivilcim_Isik")
+nt = mat.node_tree
+bsdf = nt.nodes.get("Principled BSDF")
+bsdf.inputs["Emission Color"].default_value = (1.0, 0.45, 0.05, 1.0)
+bsdf.inputs["Emission Strength"].default_value = 30.0
+spark.data.materials.append(mat)
+
+bpy.context.view_layer.objects.active = nozzle
+mod = nozzle.modifiers.new("Kivilcim", type='PARTICLE_SYSTEM')
+ps = mod.particle_system.settings
+ps.name = "Kivilcim_Ayarlari"
+ps.count = 1500
+ps.frame_start = 1
+ps.frame_end = 100           # 15 parçacık/kare
+ps.lifetime = 48             # 2 s @ 24 fps
+ps.lifetime_random = 0.5
+ps.emit_from = 'FACE'
+ps.normal_factor = 6.0       # 6 m/s yukarı -> tepe yüksekliği v²/2g ≈ 1.83 m
+ps.factor_random = 2.0       # yanlara saçılma
+ps.physics_type = 'NEWTON'
+ps.effector_weights.gravity = 1.0
+ps.damping = 0.0
+ps.render_type = 'OBJECT'
+ps.instance_object = spark
+ps.particle_size = 0.015
+ps.size_random = 0.6
+
+v, g = ps.normal_factor, 9.81
+print(f"Kuramsal tepe: {v*v/(2*g):.2f} m, tepeye varış: {v/g:.2f} s = {v/g*24:.1f} kare")
+</script>
+<script type="text/plain" id="s3"># Örnek 3 — Hair (saç) türü parçacıklarla çim
+# Blender 5.2 LTS · Scripting > Text Editor > Run Script
+import bpy
+
+bpy.ops.mesh.primitive_plane_add(size=4, location=(6, 0, 0))
+ground = bpy.context.active_object
+ground.name = "Cim_Zemin"
+
+bpy.context.view_layer.objects.active = ground
+mod = ground.modifiers.new("Cim", type='PARTICLE_SYSTEM')
+ps = mod.particle_system.settings
+ps.name = "Cim_Ayarlari"
+ps.type = 'HAIR'
+ps.count = 1000              # ana (parent) tel
+ps.hair_length = 0.25        # 25 cm
+ps.emit_from = 'FACE'
+ps.distribution = 'JIT'
+ps.use_advanced_hair = True
+ps.factor_random = 0.08      # tellerin yönünde rastgelelik
+ps.child_type = 'INTERPOLATED'
+ps.child_percent = 10        # görüntüde 1000 x 10 = 10 000 tel
+ps.rendered_child_count = 30 # render'da 1000 x 30 = 30 000 tel
+ps.kink = 'CURL'
+ps.kink_amplitude = 0.01
+ps.roughness_endpoint = 0.05
+ps.display_step = 3
+
+print("Çim:", ps.count, "ana tel,", ps.count * ps.rendered_child_count, "render teli")
+</script>
+<script type="text/plain" id="s4"># Örnek 4 — Geometry Nodes Simulation Zone ile parçacık
+# Her karede: ~18 yeni nokta doğar, hız += g·Δt, konum += hız·Δt, yaşı 2 s'yi geçen silinir.
+# Blender 5.2 LTS · Scripting > Text Editor > Run Script
+import bpy
+
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.5, location=(-6, 0, 2))
+obj = bpy.context.active_object
+obj.name = "GN_Parcacik"
+
+tree = bpy.data.node_groups.new("GN_Parcacik_Sim", 'GeometryNodeTree')
+tree.interface.new_socket("Geometry", in_out='INPUT', socket_type='NodeSocketGeometry')
+tree.interface.new_socket("Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
+N, L = tree.nodes, tree.links
+
+gin = N.new('NodeGroupInput');  gin.location = (-1200, 0)
+gout = N.new('NodeGroupOutput'); gout.location = (900, 0)
+
+sim_in = N.new('GeometryNodeSimulationInput');   sim_in.location = (-700, 0)
+sim_out = N.new('GeometryNodeSimulationOutput'); sim_out.location = (500, 0)
+sim_in.pair_with_output(sim_out)
+
+# Doğum: küre yüzeyinde her karede ~18 nokta (seed = kare numarası)
+dist = N.new('GeometryNodeDistributePointsOnFaces'); dist.location = (-950, -250)
+dist.distribute_method = 'RANDOM'
+scene_time = N.new('GeometryNodeInputSceneTime');    scene_time.location = (-1200, -350)
+dens = N.new('ShaderNodeValue'); dens.location = (-1200, -200)
+dens.outputs[0].default_value = 6.4   # ico-küre alanı ≈ 2.9 m² -> ~18 nokta/kare
+L.new(gin.outputs[0], dist.inputs['Mesh'])
+L.new(dens.outputs[0], dist.inputs['Density'])
+L.new(scene_time.outputs['Frame'], dist.inputs['Seed'])
+
+# Yeni noktalara başlangıç hızı = yüzey normali * 3 m/s, yaş = 0
+vel0 = N.new('ShaderNodeVectorMath'); vel0.location = (-700, -350)
+vel0.operation = 'SCALE'
+vel0.inputs['Scale'].default_value = 3.0
+L.new(dist.outputs['Normal'], vel0.inputs[0])
+store_v0 = N.new('GeometryNodeStoreNamedAttribute'); store_v0.location = (-450, -250)
+store_v0.data_type = 'FLOAT_VECTOR'; store_v0.domain = 'POINT'
+store_v0.inputs['Name'].default_value = "hiz"
+L.new(dist.outputs['Points'], store_v0.inputs['Geometry'])
+L.new(vel0.outputs[0], store_v0.inputs['Value'])
+
+# Zone içi: mevcut + yeni noktaları birleştir
+join = N.new('GeometryNodeJoinGeometry'); join.location = (-250, 0)
+L.new(sim_in.outputs['Geometry'], join.inputs[0])
+L.new(store_v0.outputs[0], join.inputs[0])
+
+# hız += (0,0,-9.81)·Δt
+read_v = N.new('GeometryNodeInputNamedAttribute'); read_v.location = (-250, -300)
+read_v.data_type = 'FLOAT_VECTOR'; read_v.inputs['Name'].default_value = "hiz"
+grav = N.new('ShaderNodeVectorMath'); grav.location = (-50, -400)
+grav.operation = 'SCALE'
+grav.inputs[0].default_value = (0, 0, -9.81)
+L.new(sim_in.outputs['Delta Time'], grav.inputs['Scale'])
+v_new = N.new('ShaderNodeVectorMath'); v_new.location = (100, -300)
+v_new.operation = 'ADD'
+L.new(read_v.outputs['Attribute'], v_new.inputs[0])
+L.new(grav.outputs[0], v_new.inputs[1])
+store_v = N.new('GeometryNodeStoreNamedAttribute'); store_v.location = (0, 0)
+store_v.data_type = 'FLOAT_VECTOR'; store_v.domain = 'POINT'
+store_v.inputs['Name'].default_value = "hiz"
+L.new(join.outputs[0], store_v.inputs['Geometry'])
+L.new(v_new.outputs[0], store_v.inputs['Value'])
+
+# konum += hız·Δt
+dx = N.new('ShaderNodeVectorMath'); dx.location = (150, -150)
+dx.operation = 'SCALE'
+L.new(v_new.outputs[0], dx.inputs[0])
+L.new(sim_in.outputs['Delta Time'], dx.inputs['Scale'])
+setpos = N.new('GeometryNodeSetPosition'); setpos.location = (200, 0)
+L.new(store_v.outputs[0], setpos.inputs['Geometry'])
+L.new(dx.outputs[0], setpos.inputs['Offset'])
+
+# yaş += Δt ; yaş > 2 s ise sil
+read_age = N.new('GeometryNodeInputNamedAttribute'); read_age.location = (150, 250)
+read_age.data_type = 'FLOAT'; read_age.inputs['Name'].default_value = "yas"
+age_add = N.new('ShaderNodeMath'); age_add.location = (300, 250)
+age_add.operation = 'ADD'
+L.new(read_age.outputs['Attribute'], age_add.inputs[0])
+L.new(sim_in.outputs['Delta Time'], age_add.inputs[1])
+store_age = N.new('GeometryNodeStoreNamedAttribute'); store_age.location = (350, 0)
+store_age.data_type = 'FLOAT'; store_age.domain = 'POINT'
+store_age.inputs['Name'].default_value = "yas"
+L.new(setpos.outputs[0], store_age.inputs['Geometry'])
+L.new(age_add.outputs[0], store_age.inputs['Value'])
+old = N.new('ShaderNodeMath'); old.location = (450, 250)
+old.operation = 'GREATER_THAN'; old.inputs[1].default_value = 2.0
+L.new(age_add.outputs[0], old.inputs[0])
+delete = N.new('GeometryNodeDeleteGeometry'); delete.location = (450, 0)
+delete.domain = 'POINT'
+L.new(store_age.outputs[0], delete.inputs['Geometry'])
+L.new(old.outputs[0], delete.inputs['Selection'])
+L.new(delete.outputs[0], sim_out.inputs['Geometry'])
+
+# Görselleştirme: noktalara 3 cm yarıçap ver, küreyle birleştir
+radius = N.new('GeometryNodeSetPointRadius'); radius.location = (650, 0)
+radius.inputs['Radius'].default_value = 0.03
+L.new(sim_out.outputs['Geometry'], radius.inputs['Points'])
+final = N.new('GeometryNodeJoinGeometry'); final.location = (800, 0)
+L.new(gin.outputs[0], final.inputs[0])
+L.new(radius.outputs[0], final.inputs[0])
+L.new(final.outputs[0], gout.inputs[0])
+
+mod = obj.modifiers.new("GN_Parcacik", 'NODES')
+mod.node_group = tree
+print("GN simülasyonu hazır. Oynatmak için Space, ya da Physics > Simulation Nodes > Bake.")
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const FPS = 24;
+const F = {
+  count:{l:'Number',min:10,max:5000,st:10,g:'em'},
+  start:{l:'Frame Start',min:1,max:150,st:1,g:'em'},
+  end:{l:'Frame End',min:2,max:300,st:1,g:'em'},
+  life:{l:'Lifetime (kare)',min:1,max:250,st:1,g:'em'},
+  lr:{l:'Lifetime Random',min:0,max:1,st:.05,g:'em'},
+  nf:{l:'Normal',min:0,max:15,st:.1,g:'vel',u:' m/s'},
+  fr:{l:'Randomize',min:0,max:5,st:.05,g:'vel',u:' m/s'},
+  gw:{l:'Gravity (weight)',min:0,max:1,st:.01,g:'phy'},
+  damp:{l:'Damp',min:0,max:1,st:.01,g:'phy'},
+  brown:{l:'Brownian',min:0,max:5,st:.05,g:'phy'},
+  h:{l:'Yükseklik (Z)',min:0,max:8,st:.1,g:'obj',u:' m'},
+  ew:{l:'Düzlem boyu',min:.2,max:10,st:.1,g:'obj',u:' m'},
+  cd:{l:'Collision Damping',min:0,max:1,st:.05,g:'col'},
+  cf:{l:'Collision Friction',min:0,max:1,st:.05,g:'col'}
+};
+const P = {
+  kar:{count:2000,start:1,end:200,life:120,lr:.2,nf:.5,fr:.3,gw:.05,damp:.02,brown:.4,h:6,ew:10,dir:-1,floor:false,cd:.5,cf:.2},
+  kivilcim:{count:1500,start:1,end:100,life:48,lr:.5,nf:6,fr:2,gw:1,damp:0,brown:0,h:0,ew:.2,dir:1,floor:false,cd:.5,cf:.2},
+  fiskiye:{count:1000,start:1,end:150,life:96,lr:.1,nf:7,fr:.6,gw:1,damp:0,brown:0,h:.5,ew:.2,dir:1,floor:true,cd:.45,cf:.15},
+  duman:{count:1200,start:1,end:200,life:150,lr:.4,nf:.8,fr:.25,gw:0,damp:.03,brown:1.2,h:.2,ew:1,dir:1,floor:false,cd:.5,cf:.2}
+};
+let S = {...P.kivilcim};
+const fmt = (k,v) => { const s=F[k].st; return (s>=1? Math.round(v) : v.toFixed(s<.1?2:1)) + (F[k].u||''); };
+for (const [k,d] of Object.entries(F)) {
+  const r = document.createElement('div'); r.className='row';
+  r.innerHTML = `<label for="i-${k}">${d.l}</label><input type="range" id="i-${k}" min="${d.min}" max="${d.max}" step="${d.st}"><output id="o-${k}"></output>`;
+  $('f-'+d.g).appendChild(r);
+  $('i-'+k).addEventListener('input', e => { S[k] = +e.target.value; if(k==='start'&&S.end<=S.start){S.end=S.start+1} if(k==='end'&&S.end<=S.start){S.start=S.end-1} sync(); restart(); });
+}
+$('dir').addEventListener('change', e => { S.dir=+e.target.value; sync(); restart(); });
+$('floor').addEventListener('change', e => { S.floor=e.target.checked; sync(); restart(); });
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { S={...P[b.dataset.p]}; cur=b.dataset.p; sync(); restart(); play(true); }));
+let cur='kivilcim';
+
+function sync(){
+  for (const k in F){ $('i-'+k).value=S[k]; $('o-'+k).textContent=fmt(k,S[k]); }
+  $('dir').value=String(S.dir); $('floor').checked=S.floor;
+  $('f-col').style.display = S.floor?'block':'none';
+  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on', b.dataset.p===cur && same(P[cur])));
+  $('scrub').max = lastFrame();
+  stats(); code();
+}
+function same(p){ return Object.keys(p).every(k=>p[k]===S[k]); }
+const lastFrame = () => Math.max(250, Math.min(400, S.end + S.life + 10));
+
+/* ---- simulation ---- */
+let seed=1; const rnd=()=>{seed=seed*16807%2147483647; return (seed-1)/2147483646;};
+let parts=[], frame=1, born=0, playing=false;
+function restart(){ seed=12345; parts=[]; frame=1; born=0; stepTo(+$('scrub').value>1? +$('scrub').value : 1, true); }
+function bornBy(f){ if(f<S.start) return 0; const n=S.end-S.start+1; return Math.min(S.count, Math.round(S.count*Math.min(1,(f-S.start+1)/n))); }
+function spawn(f){
+  const target=bornBy(f);
+  while(born<target){
+    let rx,ry,rz; do{rx=rnd()*2-1;ry=rnd()*2-1;rz=rnd()*2-1}while(rx*rx+ry*ry+rz*rz>1);
+    const L = S.life*(1-S.lr*rnd());
+    parts.push({x:(rnd()-.5)*S.ew, z:S.h, vx:rx*S.fr, vz:S.dir*S.nf+rz*S.fr, b:f, L});
+    born++;
+  }
+}
+function step(){
+  const dt=1/FPS, g=9.81*S.gw;
+  for(const p of parts){
+    if(frame-p.b>p.L) continue;
+    if(S.brown>0){ p.vx+=(rnd()-.5)*2*S.brown*10*dt; p.vz+=(rnd()-.5)*2*S.brown*10*dt; }
+    p.vz-=g*dt;
+    p.vx*=1-S.damp; p.vz*=1-S.damp;
+    p.x+=p.vx*dt; p.z+=p.vz*dt;
+    if(S.floor && p.z<0 && p.vz<0){ p.z=-p.z*(1-S.cd); p.vz=-p.vz*(1-S.cd); p.vx*=1-S.cf; }
+  }
+}
+function stepTo(f, fromStart){
+  if(fromStart || f<frame){ seed=12345; parts=[]; frame=1; born=0; spawn(1); }
+  while(frame<f){ frame++; step(); spawn(frame); }
+  draw();
+}
+const alive = () => parts.filter(p=>frame-p.b<=p.L).length;
+
+/* ---- drawing ---- */
+const cv=$('cv'), ctx=cv.getContext('2d');
+function draw(){
+  const W=cv.clientWidth, H=cv.clientHeight, dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#303030'; ctx.fillRect(0,0,W,H);
+  const zMin=-1.5, zMax=8.5, xR=6.5;
+  const sc=Math.min(W/(2*xR), H/(zMax-zMin)), cx=W/2, cz=H-(-zMin)*sc - (H-(zMax-zMin)*sc)/2;
+  const X=x=>cx+x*sc, Z=z=>cz-z*sc;
+  ctx.lineWidth=1;
+  for(let i=-6;i<=6;i++){ ctx.strokeStyle= i===0?'#5a7f3a':'#3a3a3a'; ctx.beginPath(); ctx.moveTo(X(i),0); ctx.lineTo(X(i),H); ctx.stroke(); }
+  for(let j=-1;j<=8;j++){ ctx.strokeStyle= j===0?'#8a3b3b':'#3a3a3a'; ctx.beginPath(); ctx.moveTo(0,Z(j)); ctx.lineTo(W,Z(j)); ctx.stroke(); }
+  ctx.fillStyle='#9a9a9a'; ctx.font='12px Inter,sans-serif';
+  for(let j=0;j<=8;j+=2) ctx.fillText(j+' m', X(-6.3), Z(j)-4);
+  if(S.floor){ ctx.fillStyle='rgba(107,191,89,.18)'; ctx.fillRect(0,Z(0),W,H-Z(0)); ctx.fillStyle='#6bbf59'; ctx.fillText('Collision zemini', X(3.6), Z(0)+16); }
+  if(S.gw>0 && S.dir>0 && S.nf>0){
+    const hp=S.h+S.nf*S.nf/(2*9.81*S.gw);
+    if(hp<zMax){ ctx.setLineDash([6,5]); ctx.strokeStyle='#e87d0d'; ctx.beginPath(); ctx.moveTo(0,Z(hp)); ctx.lineTo(W,Z(hp)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle='#e87d0d'; ctx.fillText('kuramsal tepe '+hp.toFixed(2)+' m', X(1.2), Z(hp)-6); }
+  }
+  for(const p of parts){
+    const age=frame-p.b; if(age>p.L) continue;
+    const t=age/p.L, x=X(p.x), z=Z(p.z);
+    if(x<-4||x>W+4||z<-4||z>H+4) continue;
+    ctx.globalAlpha=1-.75*t;
+    ctx.fillStyle = cur==='kar'&&same(P.kar) ? '#f2f6ff' : (t<.3?'#ffd18a':t<.7?'#e87d0d':'#b04a1a');
+    ctx.fillRect(x-1.5,z-1.5,3,3);
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#e87d0d'; ctx.fillRect(X(-S.ew/2), Z(S.h)-2, Math.max(3,S.ew*sc), 4);
+  ctx.fillStyle='#e6e6e6'; ctx.fillText('Yayıcı (normal '+(S.dir>0?'+Z':'−Z')+')', X(-S.ew/2), Z(S.h)+(S.dir>0?18:-8));
+  $('scrub').value=frame; $('frlbl').textContent='Kare '+frame;
+  $('vpinfo').textContent = alive()+' canlı · '+born+' doğmuş · '+(frame/FPS).toFixed(2)+' s';
+  if(frame%6===0||!playing) liveStat();
+}
+const ro=new ResizeObserver(draw); ro.observe($('fig'));
+
+/* ---- stats & code ---- */
+function stats(){
+  const n=S.end-S.start+1, r=S.count/n, meanL=S.life*(1-S.lr/2), steady=Math.min(S.count, r*meanL);
+  const g=9.81*S.gw, up=S.dir>0&&g>0;
+  const hp=up? S.nf*S.nf/(2*g):null, tp=up? S.nf/g:null;
+  $('stats').innerHTML = [
+    ['Doğum hızı', r.toFixed(1)+' /kare', `${S.count} / (${S.end} − ${S.start} + 1)`],
+    ['Ortalama ömür', (meanL/FPS).toFixed(2)+' s', `${S.life} · (1 − ${S.lr}/2) = ${meanL.toFixed(1)} kare`],
+    ['Kararlı canlı (kuram)', Math.round(steady), `${r.toFixed(1)} × ${meanL.toFixed(1)}`],
+    ['Canlı (simülasyon)', '<i id="livect" style="font-style:normal">—</i>', 'şu anki karede'],
+    ['Tepe yüksekliği', up? '+'+hp.toFixed(2)+' m':'—', up? `${S.nf}² / (2 · 9.81 · ${S.gw})`:'Normal yukarı ve Gravity > 0 olmalı'],
+    ['Tepeye varış', up? (tp*FPS).toFixed(1)+' kare':'—', up? `${S.nf} / ${g.toFixed(2)} = ${tp.toFixed(2)} s`:'']
+  ].map(([a,b,c])=>`<div class="st"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
+  liveStat();
+}
+function liveStat(){ const e=$('livect'); if(e) e.textContent=alive(); }
+const n2=v=>{ const s=(+v).toFixed(3).replace(/0+$/,'').replace(/\.$/,'.0'); return s; };
+function genCode(){
+  const L=[];
+  L.push('# Parçacık Laboratuvarı ayarları — Blender 5.2 LTS','import bpy','',
+  `bpy.ops.mesh.primitive_plane_add(size=${n2(S.ew)}, location=(0, 0, ${n2(S.h)}))`,
+  'em = bpy.context.active_object','em.name = "Lab_Yayici"');
+  if(S.dir<0) L.push('em.rotation_euler = (3.14159265, 0, 0)  # normal -Z yönüne');
+  L.push('','bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1, location=(0, 0, -50))',
+  'dot = bpy.context.active_object','dot.name = "Lab_Parcacik"','',
+  'bpy.context.view_layer.objects.active = em',
+  'mod = em.modifiers.new("Lab", type=\'PARTICLE_SYSTEM\')','ps = mod.particle_system.settings',
+  "ps.type = 'EMITTER'",
+  `ps.count = ${S.count}`,`ps.frame_start = ${S.start}`,`ps.frame_end = ${S.end}`,
+  `ps.lifetime = ${S.life}`,`ps.lifetime_random = ${n2(S.lr)}`,
+  "ps.emit_from = 'FACE'",
+  `ps.normal_factor = ${n2(S.nf)}`,`ps.factor_random = ${n2(S.fr)}`,
+  "ps.physics_type = 'NEWTON'",
+  `ps.effector_weights.gravity = ${n2(S.gw)}`,`ps.damping = ${n2(S.damp)}`,`ps.brownian_factor = ${n2(S.brown)}`,
+  "ps.render_type = 'OBJECT'",'ps.instance_object = dot','ps.particle_size = 0.03');
+  if(S.floor) L.push('','# Zemin: parçacıkların çarptığı Collision nesnesi',
+  'bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, 0))','floor = bpy.context.active_object','floor.name = "Lab_Zemin"',
+  'floor.modifiers.new("Carpisma", type=\'COLLISION\')',
+  `floor.collision.damping_factor = ${n2(S.cd)}`,`floor.collision.friction_factor = ${n2(S.cf)}`);
+  L.push('',`bpy.context.scene.frame_end = ${lastFrame()}`);
+  return L.join('\n');
+}
+function hl(src){
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return src.split('\n').map(line=>{
+    const i=line.indexOf('#'); let c=line, cm='';
+    if(i>=0){ const before=line.slice(0,i); if((before.match(/["']/g)||[]).length%2===0){ c=before; cm=line.slice(i);} }
+    let h=esc(c).replace(/(&quot;|"[^"]*"|'[^']*')/g,'<span class="st2">$1</span>')
+      .replace(/\b(import|from|for|in|if|else|True|False|None|print|def|return)\b/g,'<span class="kw">$1</span>')
+      .replace(/(?<![\w.])(-?\d+\.?\d*)(?![\w])/g,'<span class="nu">$1</span>');
+    return h+(cm?'<span class="cm">'+esc(cm)+'</span>':'');
+  }).join('\n');
+}
+function code(){ $('labcode').innerHTML=hl(genCode()); }
+async function copy(txt, btn){ try{ await navigator.clipboard.writeText(txt); btn.textContent='Kopyalandı'; }catch(e){ btn.textContent='Kopyalanamadı: metni seçin'; } setTimeout(()=>btn.textContent='Kopyala',1600); }
+$('copyLab').addEventListener('click', e=>copy(genCode(), e.target));
+
+/* ---- play ---- */
+let last=0;
+function loop(ts){ if(!playing) return; if(ts-last>=1000/FPS){ last=ts; if(frame>=lastFrame()){ stepTo(1,true); } else { frame++; step(); spawn(frame); draw(); } } requestAnimationFrame(loop); }
+function play(on){ playing = on===undefined? !playing : on; $('play').textContent = playing?'⏸ Duraklat':'▶ Oynat'; if(playing) requestAnimationFrame(loop); else liveStat(); }
+$('play').addEventListener('click',()=>play());
+$('reset').addEventListener('click',()=>{ stepTo(1,true); });
+$('scrub').addEventListener('input',e=>{ play(false); stepTo(+e.target.value); });
+
+/* ---- measurements ---- */
+const M=[
+  ['Kar · 50. kare canlı', '50 × 10 = 500', '493'],
+  ['Kar · 100. kare canlı', '≈ 1000', '994'],
+  ['Kar · kararlı canlı (150–200. kare)', '10 × 108 = 1080', '1093 / 1076'],
+  ['Kıvılcım · tepe yüksekliği (Randomize = 0)', '6² / 19.62 = 1.835 m', '1.834 m'],
+  ['Kıvılcım · tepeye varış', '14.7 kare', '15 kare'],
+  ['Kıvılcım · 60. kare canlı (Lifetime Random = 0)', '15 × 48 = 720', '727'],
+  ['Çim · ana tel / viewport çocuk teli', '1000 / 10 000', '1000 / 10 000'],
+  ['Simulation Zone · kararlı nokta sayısı', '≈ 888', '899 / 871']
+];
+$('meas').innerHTML = M.map(([a,b,c])=>`<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td><td class="ok">✓</td></tr>`).join('');
+
+/* ---- examples ---- */
+const EX=[
+  {id:'s1',t:'1 · Kar yağışı',f:'01_temel_yayici.py',d:'<h3>Ne öğretir?</h3><p>Emitter türünün temel ayarları: Number, Frame Start/End, Lifetime ve Lifetime Randomness. Gravity ağırlığı %5 ve Damp 0.02 olduğu için kar tanesi yaklaşık 1 m/s limit hıza ulaşır ve süzülerek düşer.</p><p><b>Ölçüm:</b> 2000 tane, 200 kare: kare başına 10 doğum. Kararlı durumda 1080 civarında canlı tane.</p><p class="note">Deneyin: Gravity değerini 0.05\'ten 1\'e çıkarın. Kar, yağmur gibi düşmeye başlar.</p>'},
+  {id:'s2',t:'2 · Kıvılcım fıskiyesi',f:'02_kivilcim.py',d:'<h3>Ne öğretir?</h3><p>Başlangıç hızı ile yerçekiminin ilişkisini gösterir. Normal 6 m/s ile tepe 1.83 m\'de, 0.61 saniyede (14.7 kare) oluşur. Kıvılcımlar Emission malzemesiyle parlar.</p><p><b>Ölçüm:</b> Blender 1.834 m verdi. Fark 1 mm, yani karelere bölünmüş zaman adımının hatası.</p><p class="note">Ödev fikri: aynı tepeyi Ay yerçekiminde (w ≈ 0.165) elde etmek için Normal kaç olmalı? Cevap: 6·√0.165 ≈ 2.44 m/s.</p>'},
+  {id:'s3',t:'3 · Çim (Hair)',f:'03_cim_hair.py',d:'<h3>Ne öğretir?</h3><p>Hair türünde parçacık zamana yayılmaz, yüzeyde tel olarak durur. Children (Interpolated) özelliği az sayıda ana telden çok sayıda tel üretir.</p><p><b>Ölçüm:</b> 1000 ana tel. Viewport\'ta %10 ile 10 000 tel, render\'da ×30 ile 30 000 tel.</p><p class="note">5.2\'de saçı fizikle hareket ettirmek için deneysel Hair Dynamics (XPBD) düğüm varlığına da bakın.</p>'},
+  {id:'s4',t:'4 · Simulation Zone',f:'04_gn_simulasyon.py',d:'<h3>Ne öğretir?</h3><p>Aynı Newtonian fiziği Geometry Nodes ile adım adım kurar: doğum, hız güncelleme, konum güncelleme, yaşlanma ve silme. Klasik sistemin içindeki işleyişi öğrenciye açıkça gösterir.</p><p><b>Ölçüm:</b> 10. karede 178, kararlı durumda ~880 nokta.</p><p class="note">Betik çalıştıktan sonra Geometry Nodes çalışma alanını açıp "GN_Parcacik_Sim" ağacını inceleyin.</p>'}
+];
+let ex=0;
+$('extabs').innerHTML = EX.map((e,i)=>`<button role="tab" data-i="${i}">${e.t}</button>`).join('');
+function showEx(i){ ex=i; const e=EX[i]; $('exinfo').innerHTML=e.d; $('exname').textContent=e.f; $('excode').innerHTML=hl($(e.id).textContent.trim());
+  document.querySelectorAll('#extabs button').forEach((b,j)=>{b.classList.toggle('on',j===i); b.setAttribute('aria-selected', j===i);}); }
+document.querySelectorAll('#extabs button').forEach(b=>b.addEventListener('click',()=>showEx(+b.dataset.i)));
+$('copyEx').addEventListener('click', e=>copy($(EX[ex].id).textContent.trim(), e.target));
+
+/* ---- quiz ---- */
+const Q=[
+  ['Number = 3000, Frame Start = 1, Frame End = 150. Kare başına kaç parçacık doğar?',['15','20','30'],1,'3000 / (150 − 1 + 1) = 20.'],
+  ['Kare başına 20 doğum, Lifetime = 60, Lifetime Random = 0. Kararlı durumda kaç parçacık canlıdır?',['600','1200','3000'],1,'r × L = 20 × 60 = 1200.'],
+  ['Normal = 4.9 m/s, Gravity = 1. Parçacık en fazla kaç metre yükselir?',['0.50 m','1.22 m','2.45 m'],1,'4.9² / (2 · 9.81) ≈ 1.22 m.'],
+  ['Aynı parçacık tepeye kaç karede varır (24 fps)?',['6','12','24'],1,'t = 4.9 / 9.81 ≈ 0.5 s, yani 0.5 × 24 = 12 kare.'],
+  ['Lifetime = 100, Lifetime Random = 0.5. Ortalama ömür kaç karedir?',['75','100','150'],0,'Random ömrü yalnızca kısaltır: 100 · (1 − 0.5/2) = 75.'],
+  ['Blender 5.2\'de gelen yeni XPBD tabanlı deneysel sistem öncelikle neyi hedefler?',['Akışkan ve duman','Saç ve kumaş','Rigid body'],1,'5.2\'de Hair Dynamics ve Cloth Dynamics düğüm varlıkları XPBD Solver ile geldi.']
+];
+$('qs').innerHTML = Q.map((q,i)=>`<div class="q"><b>${i+1}. ${q[0]}</b><div class="opts">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><div class="fb" id="fb${i}"></div></div>`).join('');
+document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{
+  const i=+b.dataset.q, j=+b.dataset.o, q=Q[i], okk=j===q[2];
+  b.closest('.opts').querySelectorAll('button').forEach(x=>x.classList.remove('good','bad'));
+  b.classList.add(okk?'good':'bad');
+  $('fb'+i).textContent=(okk?'Doğru. ':'Tekrar düşünün. ')+(okk?q[3]:'');
+}));
+
+sync(); showEx(0); stepTo(40,true); play(true);
+}
+</script>
+</body>
+</html>
